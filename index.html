@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ghost Aviator — 30s Window Signals (Allowed hour = 2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#0a0f14;color:#e9fbff;font-family:Inter,system-ui,Segoe UI,Roboto}
+  .wrap{max-width:900px;margin:28px auto;padding:0 18px 36px}
+  .hero{border:1px solid rgba(25,227,255,.3);border-radius:18px;padding:20px;background:linear-gradient(180deg,#141e27,#0d141a)}
+  h1{margin:0 0 6px;font:800 28px Orbitron,monospace;color:#19e3ff}
+  .control{margin-top:20px}
+  label{display:block;margin-top:10px;font:600 13px Orbitron;color:#9fe9ff}
+  select.input, input[type=number].input, input[type=password].input{width:100%;font:600 15px Orbitron;color:#e9fbff;background:#0c131a;border:1px solid #22485a;padding:10px;border-radius:10px;margin-top:6px}
+  button.btn{margin-top:10px;width:100%;font:800 16px Orbitron;color:#001e22;background:linear-gradient(90deg,#18ffc6,#19e3ff);border:0;border-radius:12px;padding:12px;cursor:pointer}
+  button.btn.disabled{opacity:.5;pointer-events:none}
+  .signals{margin-top:18px;display:grid;gap:14px}
+  .sig{background:#0f161c;border:1px solid rgba(25,227,255,.22);border-radius:16px;padding:14px}
+  .sig h3{margin:0 0 8px;font:700 18px Orbitron}
+  .line{font:700 20px Orbitron}
+  .tip{margin-top:6px;font-size:14px;color:#bfeaff}
+  .lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.92);z-index:9999}
+  .panel{width:92%;max-width:380px;background:#111a27;border:1px solid #334155;border-radius:18px;padding:20px}
+  .panel h2{margin:0 0 10px;font:800 18px Orbitron;color:#c4b5fd;text-align:center}
+  .badge{position:fixed;top:12px;right:12px;background:#0b1120;border:1px solid #374151;color:#e5e7eb;padding:8px 10px;border-radius:999px;font:700 12px Orbitron;display:none}
+  .status{margin-top:8px;text-align:center;font-size:13px;color:#9ca3af}
+  .warn{color:#fca5a5}.ok{color:#86efac}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>👻 Ghost Aviator — Sri Lanka Best Signals</h1>
+
+    <div class="control">
+      <label for="hour">Hour (Sri Lanka)</label>
+      <select id="hour" class="input"></select>
+
+      <label for="count">Count</label>
+      <input id="count" class="input" type="number" value="10" min="1" max="50">
+
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="gen" class="btn">GENERATE</button>
+      </div>
+
+      <div id="hourStatus" class="status"></div>
+    </div>
+  </div>
+
+  <div id="signals" class="signals"></div>
+</div>
+
+<div id="timerBadge" class="badge"><span id="licenseLeft">—</span></div>
+
+<div class="lock" id="lock">
+  <div class="panel">
+    <h2>🔒 Restricted Access</h2>
+    <p style="font-size:13px;color:#9ca3af;text-align:center">Enter Password to continue</p>
+    <input id="passwordInput" class="input" type="password" placeholder="GHOST@123" />
+    <label style="text-align:center;margin-top:8px;color:#9ca3af;font-size:13px">
+      <input id="showPw" type="checkbox"> Show password
+    </label>
+    <button class="btn" style="margin-top:12px" onclick="login()">Enter</button>
+    <div id="lockMsg" class="status"></div>
+    <div style="font-size:12px;color:#9ca3af;margin-top:8px;text-align:center">Allowed hour(s): <span id="allowedView"></span></div>
+  </div>
+</div>
+
+<script>
+/*
+  Allowed hours configuration:
+  - Change ALLOWED_HOURS array to allow other hours (0..23).
+  - Right now it's set to [2] meaning only 02:00 - 02:59 (Sri Lanka time) allowed.
+*/
+const ALLOWED_HOURS = [9]; // <-- allowed hours here (Sri Lanka local hours)
+
+const PASSWORD = "GHOST123";
+const LICENSE_DAYS = 1;
+const TZ = 'Asia/Colombo';
+
+const H = document.getElementById('hour'),
+      C = document.getElementById('count'),
+      S = document.getElementById('signals'),
+      GEN = document.getElementById('gen'),
+      hourStatus = document.getElementById('hourStatus'),
+      allowedView = document.getElementById('allowedView');
+
+allowedView.textContent = ALLOWED_HOURS.join(', ');
+
+/* build hour options */
+(()=> {
+  for(let h=0; h<24; h++){
+    const o = document.createElement('option');
+    const hh = String(h).padStart(2,'0');
+    o.value = h;
+    o.textContent = `${hh}:00 – ${hh}:59`;
+    H.appendChild(o);
+  }
+  // set to current Sri Lanka hour by default
+  const n = new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));
+  H.value = n.getHours();
+})();
+
+/* utility formatters */
+function _P(n){ return String(n).padStart(2,'0'); }
+function _F(d){ return `${_P(d.getHours())}:${_P(d.getMinutes())}:${_P(d.getSeconds())}`; }
+
+/* simple generator (keeps original UI behavior) */
+function _gen(h,c){
+  const out=[];
+  for(let i=0;i<c;i++){
+    const m = Math.floor(Math.random()*60);
+    const s = 30;
+    const t0 = new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));
+    t0.setHours(h,m,s,0);
+    const t1 = new Date(t0.getTime()+30000);
+    out.push({p:`${_F(t0)} +30s`, w:`${_F(t0)} – ${_F(t1)}`});
+  }
+  return out.sort((a,b)=>a.p.localeCompare(b.p));
+}
+function _render(list){
+  S.innerHTML='';
+  list.forEach((s,i)=>{
+    const el=document.createElement('div'); el.className='sig';
+    el.innerHTML = `<h3>Signal #${i+1}</h3><div class="line">${s.p}</div><div class="line">${s.w}</div><div class="tip">Target 2x • Confidence 95%</div>`;
+    S.appendChild(el);
+  });
+}
+
+/* license storage helpers */
+const _KEY = "ghost_license_v2", _DAY = 86400000;
+const _now = ()=> Date.now();
+function _load(){ try{ return JSON.parse(localStorage.getItem(_KEY)||"null") }catch(e){ return null } }
+function _isValid(lic){ return lic && _now() < lic.expiresAt }
+function _tick(){ const lbl = document.getElementById('licenseLeft'); const t = setInterval(()=>{ const L = _load(); if(!_isValid(L)){ clearInterval(t); _showLock("License expired"); return; } const left = L.expiresAt - _now(); const d = Math.floor(left/_DAY), h = Math.floor((left%_DAY)/3600000); lbl.textContent = `License: ${d}d ${h}h`; },1000); }
+
+/* check if a given hour (0-23) is allowed */
+function isHourAllowed(hour){
+  return ALLOWED_HOURS.includes(Number(hour));
+}
+
+/* update UI enabling/disabling generate button based on selected hour & current rules */
+function updateGenerateState(){
+  const selHour = Number(H.value);
+  if(!isHourAllowed(selHour)){
+    GEN.classList.add('disabled');
+    hourStatus.innerHTML = `<span class="warn">Selected hour ${String(selHour).padStart(2,'0')}:00 not allowed — allowed: ${ALLOWED_HOURS.join(', ')}</span>`;
+  } else {
+    GEN.classList.remove('disabled');
+    hourStatus.innerHTML = `<span class="ok">Selected hour ${String(selHour).padStart(2,'0')}:00 is allowed — you may generate signals.</span>`;
+  }
+}
+
+/* event handlers */
+H.addEventListener('change', updateGenerateState);
+
+/* generate click */
+GEN.addEventListener('click', ()=>{
+  if(GEN.classList.contains('disabled')) return;
+  if(!_isValid(_load())){ _showLock("License expired or not activated"); return; }
+  const h = Number(H.value), c = Math.max(1, Math.min(50, Number(C.value)||10));
+  _render(_gen(h,c));
+});
+
+/* lock/login UI */
+function _showLock(msg){
+  document.getElementById('lock').style.display='flex';
+  document.getElementById('timerBadge').style.display='none';
+  if(msg) document.getElementById('lockMsg').innerHTML = `<span class="warn">${msg}</span>`;
+}
+function login(){
+  const pwd = (document.getElementById('passwordInput').value||"").trim().normalize();
+  const msg = document.getElementById('lockMsg');
+  if(pwd.toUpperCase() !== PASSWORD.toUpperCase()){
+    msg.innerHTML = `<span class="warn">Wrong password.</span>`;
+    return;
+  }
+  const start = _now(), exp = start + LICENSE_DAYS * _DAY;
+  localStorage.setItem(_KEY, JSON.stringify({start, expiresAt: exp}));
+  msg.innerHTML = `<span class="ok">Access granted.</span>`;
+  document.getElementById('lock').style.display = 'none';
+  document.getElementById('timerBadge').style.display = 'block';
+  _tick();
+  // after login, update generate state based on selected hour
+  updateGenerateState();
+}
+
+/* show/hide password */
+document.getElementById('showPw').addEventListener('change', e=>{
+  document.getElementById('passwordInput').type = e.target.checked ? 'text' : 'password';
+});
+
+/* init */
+(()=> {
+  const L = _load();
+  if(_isValid(L)){
+    document.getElementById('lock').style.display='none';
+    document.getElementById('timerBadge').style.display='block';
+    _tick();
+  } else {
+    document.getElementById('lock').style.display='flex';
+  }
+  updateGenerateState();
+})();
+</script>
+</body>
+</html
